@@ -1,0 +1,29 @@
+{
+  "name": "rag-foundation",
+  "version": "0.1.0",
+  "description": "Production-grade RAG foundation with pluggable stores and deterministic retrieval",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsc",
+    "watch": "tsc --watch",
+    "clean": "rm -rf dist"
+  },
+  "keywords": [
+    "rag",
+    "retrieval",
+    "embeddings",
+    "llm",
+    "vector-search"
+  ],
+  "author": "",
+  "license": "MIT",
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "typescript": "^5.3.0"
+  },
+  "dependencies": {},
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}
