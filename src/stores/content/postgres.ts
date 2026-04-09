@@ -9,11 +9,17 @@ export interface PostgresClient {
   query(text: string, params: unknown[]): Promise<{ rows: Array<{ content: string }> }>;
 }
 
+const SAFE_TABLE_NAME = /^[a-zA-Z_][a-zA-Z0-9_.]*$/;
+
 export class PostgresContentStore implements ContentStore {
   constructor(
     private readonly config: PostgresConfig,
     private readonly client: PostgresClient
-  ) {}
+  ) {
+    if (!SAFE_TABLE_NAME.test(config.table)) {
+      throw new Error(`Invalid table name: ${config.table}`);
+    }
+  }
 
   async store(chunk: DocumentChunk): Promise<void> {
     const query = `

@@ -4,6 +4,7 @@ import { ChunkId, ContentHash, RetrievedChunk, VectorRecord, DocumentMetadata } 
 export interface PineconeConfig {
   indexName: string;
   namespace?: string;
+  dimensions?: number;
 }
 
 export interface PineconeVector {
@@ -81,10 +82,14 @@ export class PineconeVectorStore implements VectorStore {
     });
   }
 
-  async exists(_contentHash: ContentHash): Promise<boolean> {
-    // TODO: Implement using metadata filtering or separate index
-    // Pinecone doesn't have a native "exists by metadata" operation
-    throw new Error('Not implemented: use query with filter instead');
+  async exists(contentHash: ContentHash): Promise<boolean> {
+    const dims = this.config.dimensions ?? 1536;
+    const result = await this.client.query({
+      vector: new Array(dims).fill(0),
+      topK: 1,
+      filter: { contentHash },
+    });
+    return result.matches.length > 0;
   }
 
   async delete(id: ChunkId): Promise<void> {
