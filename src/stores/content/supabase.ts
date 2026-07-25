@@ -1,37 +1,56 @@
 import { ContentStore } from '../../core/interfaces';
-import { ContentHash, DocumentChunk } from '../../core/types';
+import { ContentHash, DocumentChunk, TenantId } from '../../core/types';
 
 export interface SupabaseContentStoreConfig {
+  /** Scopes every row/query to this tenant — content_hash alone is not a safe key across tenants (identical boilerplate text would otherwise collide). */
+  tenantId: TenantId;
   table?: string;
+}
+
+interface SupabaseResult {
+  error: { code?: string; message: string } | null;
+}
+
+interface SupabaseSingleResult {
+  data: Record<string, unknown> | null;
+  error: { code?: string; message: string } | null;
+}
+
+interface SupabaseManyResult {
+  data: Array<Record<string, unknown>> | null;
+  error: { code?: string; message: string } | null;
+}
+
+/** Mirrors @supabase/supabase-js's PostgrestFilterBuilder shape: .eq() chains (and returns the same builder), and the builder itself is awaitable as well as exposing .single(). */
+export interface SupabaseFilterBuilder extends PromiseLike<SupabaseManyResult> {
+  eq(column: string, value: unknown): SupabaseFilterBuilder;
+  in(column: string, values: unknown[]): SupabaseFilterBuilder;
+  single(): PromiseLike<SupabaseSingleResult>;
 }
 
 export interface SupabaseClient {
   from(table: string): {
-    insert(data: Record<string, unknown>): PromiseLike<{ error: { code?: string; message: string } | null }>;
-    select(columns: string): {
-      eq(column: string, value: unknown): {
-        single(): PromiseLike<{ data: Record<string, unknown> | null; error: { code?: string; message: string } | null }>;
-      };
-      in(column: string, values: unknown[]): PromiseLike<{ data: Array<Record<string, unknown>> | null; error: { message: string } | null }>;
-    };
-    delete(): {
-      eq(column: string, value: unknown): PromiseLike<{ error: { message: string } | null }>;
-    };
+    insert(data: Record<string, unknown>): PromiseLike<SupabaseResult>;
+    select(columns: string): SupabaseFilterBuilder;
+    delete(): SupabaseFilterBuilder;
   };
 }
 
 export class SupabaseContentStore implements ContentStore {
   private readonly table: string;
+  private readonly tenantId: TenantId;
 
   constructor(
     private readonly client: SupabaseClient,
-    config: SupabaseContentStoreConfig = {}
+    config: SupabaseContentStoreConfig
   ) {
     this.table = config.table ?? 'rag_content';
+    this.tenantId = config.tenantId;
   }
 
   async store(chunk: DocumentChunk): Promise<void> {
     const result = await this.client.from(this.table).insert({
+      tenant_id: this.tenantId,
       content_hash: chunk.contentHash,
       content: chunk.content,
     });
@@ -45,6 +64,7 @@ export class SupabaseContentStore implements ContentStore {
     const { data, error } = await this.client
       .from(this.table)
       .select('content')
+      .eq('tenant_id', this.tenantId)
       .eq('content_hash', contentHash)
       .single();
 
@@ -61,6 +81,7 @@ export class SupabaseContentStore implements ContentStore {
     const { data, error } = await this.client
       .from(this.table)
       .select('content_hash, content')
+      .eq('tenant_id', this.tenantId)
       .in('content_hash', contentHashes);
 
     if (error) {
@@ -80,6 +101,7 @@ export class SupabaseContentStore implements ContentStore {
     const { data, error } = await this.client
       .from(this.table)
       .select('content_hash')
+      .eq('tenant_id', this.tenantId)
       .eq('content_hash', contentHash)
       .single();
 
@@ -96,6 +118,7 @@ export class SupabaseContentStore implements ContentStore {
     const { error } = await this.client
       .from(this.table)
       .delete()
+      .eq('tenant_id', this.tenantId)
       .eq('content_hash', contentHash);
 
     if (error) {

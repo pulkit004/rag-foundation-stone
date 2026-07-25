@@ -1,0 +1,14 @@
+node_modules
+dist
+dist-server
+tests
+examples
+docs
+data
+*.log
+.env
+.env.example
+credentials.json
+token.json
+.git
+.DS_Store
