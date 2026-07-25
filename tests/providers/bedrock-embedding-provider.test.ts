@@ -43,8 +43,12 @@ describe('BedrockEmbeddingProvider', () => {
   it('retries on failure', async () => {
     const mockSend = await getMockSend();
     const embedding = new Array(1536).fill(0.2);
+    // Mirrors the AWS SDK v3 error shape (a named exception, e.g.
+    // ThrottlingException) that embedWithRetry's isRetryable check keys off
+    // of — a generic `new Error(...)` has name "Error" and is never retried.
+    const throttled = Object.assign(new Error('Throttled'), { name: 'ThrottlingException' });
     mockSend
-      .mockRejectedValueOnce(new Error('Throttled'))
+      .mockRejectedValueOnce(throttled)
       .mockResolvedValueOnce({
         body: new TextEncoder().encode(JSON.stringify({ embedding })),
       });

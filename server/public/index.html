@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>rag-foundation-stone — Query</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<style>
+  :root {
+    --bg: #faf9f5; --panel: #ffffff; --line: #e3e2da; --ink: #1e2320; --ink-soft: #5b5f56;
+    --accent: #1f6f63; --accent-ink: #0f4a41; --tag-bg: #f4e6cd; --tag: #b8791e;
+    --refuse: #8b3a3a; --refuse-bg: #f1dfdd;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #14181a; --panel: #1b2022; --line: #2c3234; --ink: #e9e6dd; --ink-soft: #a3a89b;
+      --accent: #4fb8a8; --accent-ink: #7fd0c3; --tag-bg: #3a2f18; --tag: #e0a73d;
+      --refuse: #d97a7a; --refuse-bg: #33201f;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #14181a; --panel: #1b2022; --line: #2c3234; --ink: #e9e6dd; --ink-soft: #a3a89b;
+    --accent: #4fb8a8; --accent-ink: #7fd0c3; --tag-bg: #3a2f18; --tag: #e0a73d;
+    --refuse: #d97a7a; --refuse-bg: #33201f;
+  }
+  :root[data-theme="light"] {
+    --bg: #faf9f5; --panel: #ffffff; --line: #e3e2da; --ink: #1e2320; --ink-soft: #5b5f56;
+    --accent: #1f6f63; --accent-ink: #0f4a41; --tag-bg: #f4e6cd; --tag: #b8791e;
+    --refuse: #8b3a3a; --refuse-bg: #f1dfdd;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  }
+  .wrap { max-width: 720px; margin: 0 auto; padding: 40px 20px 80px; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  .sub { color: var(--ink-soft); font-size: 13px; margin: 0 0 28px; }
+  label { display: block; font-size: 12.5px; font-weight: 600; color: var(--ink-soft); margin: 0 0 6px; }
+  input[type=text] {
+    width: 100%; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px;
+    background: var(--panel); color: var(--ink); font-size: 14px; margin-bottom: 16px;
+  }
+  input[type=text]:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+  button {
+    background: var(--accent); color: #fff; border: none; border-radius: 8px;
+    padding: 10px 20px; font-size: 14px; font-weight: 600; cursor: pointer;
+  }
+  button.secondary { background: transparent; color: var(--ink-soft); border: 1px solid var(--line); }
+  button:disabled { opacity: .5; cursor: default; }
+  #result { margin-top: 28px; }
+  .card {
+    background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
+    padding: 16px 18px; margin-bottom: 14px;
+  }
+  .answer { white-space: pre-wrap; font-size: 14.5px; }
+  .cite {
+    display: inline-flex; align-items: center; justify-content: center; min-width: 16px; height: 16px;
+    padding: 0 4px; border-radius: 4px; background: var(--tag-bg); color: var(--tag);
+    font-family: ui-monospace, monospace; font-size: 10.5px; font-weight: 700; vertical-align: 2px;
+  }
+  .refused { color: var(--refuse); font-style: italic; }
+  .sources-label { font-family: ui-monospace, monospace; font-size: 10.5px; text-transform: uppercase; letter-spacing: .08em; color: var(--ink-soft); margin: 18px 0 8px; }
+  .source { border-top: 1px solid var(--line); padding: 10px 0; font-size: 12.5px; }
+  .source .meta { color: var(--ink-soft); margin-bottom: 4px; }
+  .source pre { margin: 0; white-space: pre-wrap; font-family: ui-monospace, monospace; font-size: 11.5px; color: var(--ink-soft); }
+  .error { color: var(--refuse); font-size: 13px; }
+  .flags { margin-top: 10px; font-family: ui-monospace, monospace; font-size: 10.5px; color: var(--ink-soft); }
+
+  .auth-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 28px; padding-bottom: 20px; border-bottom: 1px solid var(--line); }
+  .auth-status { font-size: 13px; color: var(--ink-soft); }
+  .auth-status strong { color: var(--ink); }
+  .gate { text-align: center; padding: 60px 20px; color: var(--ink-soft); font-size: 14px; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>rag-foundation-stone</h1>
+  <p class="sub">Query the live deployment directly — real retrieval, real generation, real citations.</p>
+
+  <div class="auth-bar">
+    <span class="auth-status" id="authStatus">Checking session...</span>
+    <button id="signInBtn" class="hidden">Sign in with Google</button>
+    <button id="signOutBtn" class="secondary hidden">Sign out</button>
+  </div>
+
+  <div id="gate" class="gate hidden">Sign in with your @weaveai.dev Google account to use this.</div>
+
+  <div id="app" class="hidden">
+    <label for="tenantId">Tenant ID</label>
+    <input type="text" id="tenantId" placeholder="e.g. ec2-smoke-test" value="ec2-smoke-test">
+
+    <label for="question">Question</label>
+    <input type="text" id="question" placeholder="Ask something about this tenant's ingested data...">
+
+    <button id="submit">Ask</button>
+
+    <div id="result"></div>
+  </div>
+</div>
+
+<script>
+  let supabase = null;
+  let session = null;
+
+  const authStatusEl = document.getElementById('authStatus');
+  const signInBtn = document.getElementById('signInBtn');
+  const signOutBtn = document.getElementById('signOutBtn');
+  const gateEl = document.getElementById('gate');
+  const appEl = document.getElementById('app');
+
+  const tenantInput = document.getElementById('tenantId');
+  const questionInput = document.getElementById('question');
+  const submitBtn = document.getElementById('submit');
+  const resultEl = document.getElementById('result');
+
+  function renderAnswer(text) {
+    const frag = document.createDocumentFragment();
+    const re = /\[(\d+)\]/g;
+    let last = 0, m;
+    while ((m = re.exec(text))) {
+      if (m.index > last) frag.appendChild(document.createTextNode(text.slice(last, m.index)));
+      const tag = document.createElement('span');
+      tag.className = 'cite';
+      tag.textContent = m[1];
+      frag.appendChild(tag);
+      last = m.index + m[0].length;
+    }
+    if (last < text.length) frag.appendChild(document.createTextNode(text.slice(last)));
+    return frag;
+  }
+
+  function updateAuthUI() {
+    if (session) {
+      authStatusEl.innerHTML = 'Signed in as <strong>' + session.user.email + '</strong>';
+      signInBtn.classList.add('hidden');
+      signOutBtn.classList.remove('hidden');
+      gateEl.classList.add('hidden');
+      appEl.classList.remove('hidden');
+    } else {
+      authStatusEl.textContent = 'Not signed in';
+      signInBtn.classList.remove('hidden');
+      signOutBtn.classList.add('hidden');
+      gateEl.classList.remove('hidden');
+      appEl.classList.add('hidden');
+    }
+  }
+
+  async function ask() {
+    const tenantId = tenantInput.value.trim();
+    const question = questionInput.value.trim();
+    if (!tenantId || !question || !session) return;
+
+    submitBtn.disabled = true;
+    resultEl.innerHTML = '<p class="sub">Asking...</p>';
+
+    try {
+      const res = await fetch('/v1/tenants/' + encodeURIComponent(tenantId) + '/query', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + session.access_token },
+        body: JSON.stringify({ question }),
+      });
+      const data = await res.json();
+
+      if (!res.ok) {
+        resultEl.innerHTML = '';
+        const card = document.createElement('div');
+        card.className = 'card';
+        const err = document.createElement('p');
+        err.className = 'error';
+        err.textContent = data.error || ('Request failed (' + res.status + ')');
+        card.appendChild(err);
+        resultEl.appendChild(card);
+        return;
+      }
+
+      resultEl.innerHTML = '';
+      const card = document.createElement('div');
+      card.className = 'card';
+
+      if (data.refused) {
+        const p = document.createElement('p');
+        p.className = 'refused';
+        p.textContent = '"' + data.refusalReason + '" — declined rather than answer without grounding.';
+        card.appendChild(p);
+      } else {
+        const answerEl = document.createElement('div');
+        answerEl.className = 'answer';
+        answerEl.appendChild(renderAnswer(data.answer));
+        card.appendChild(answerEl);
+
+        if (data.flags && data.flags.length) {
+          const flags = document.createElement('div');
+          flags.className = 'flags';
+          flags.textContent = data.flags.join(' · ');
+          card.appendChild(flags);
+        }
+
+        if (data.sources && data.sources.length) {
+          const label = document.createElement('p');
+          label.className = 'sources-label';
+          label.textContent = 'Sources';
+          card.appendChild(label);
+          for (const s of data.sources) {
+            const row = document.createElement('div');
+            row.className = 'source';
+            const meta = document.createElement('div');
+            meta.className = 'meta';
+            meta.textContent = (s.metadata && s.metadata.source) || s.documentId || s.id;
+            row.appendChild(meta);
+            card.appendChild(row);
+          }
+        }
+      }
+
+      resultEl.appendChild(card);
+    } catch (err) {
+      resultEl.innerHTML = '<p class="error">' + (err && err.message ? err.message : 'Request failed') + '</p>';
+    } finally {
+      submitBtn.disabled = false;
+    }
+  }
+
+  async function init() {
+    const configRes = await fetch('/config');
+    const { supabaseUrl, supabaseAnonKey } = await configRes.json();
+    supabase = window.supabase.createClient(supabaseUrl, supabaseAnonKey);
+
+    const { data: { session: initialSession } } = await supabase.auth.getSession();
+    session = initialSession;
+    updateAuthUI();
+
+    supabase.auth.onAuthStateChange((_event, newSession) => {
+      session = newSession;
+      updateAuthUI();
+    });
+
+    signInBtn.addEventListener('click', () => {
+      supabase.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: window.location.origin } });
+    });
+    signOutBtn.addEventListener('click', () => supabase.auth.signOut());
+
+    submitBtn.addEventListener('click', ask);
+    questionInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') ask(); });
+  }
+
+  init();
+</script>
+</body>
+</html>

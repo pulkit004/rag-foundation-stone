@@ -1,5 +1,5 @@
-import { ContentStore, VectorStore, EmbeddingProvider } from '../core/interfaces';
-import { DocumentChunk, VectorRecord } from '../core/types';
+import { ContentStore, VectorStore, EmbeddingProvider, KeywordStore } from '../core/interfaces';
+import { DocumentChunk, VectorRecord, KeywordRecord } from '../core/types';
 import { computeContentHash } from '../utils/hash';
 
 export interface IngestionResult {
@@ -13,7 +13,8 @@ export class IngestionPipeline {
   constructor(
     private readonly contentStore: ContentStore,
     private readonly vectorStore: VectorStore,
-    private readonly embeddingProvider: EmbeddingProvider
+    private readonly embeddingProvider: EmbeddingProvider,
+    private readonly keywordStore?: KeywordStore
   ) {}
 
   async ingest(chunks: DocumentChunk[]): Promise<IngestionResult> {
@@ -52,6 +53,18 @@ export class IngestionPipeline {
       };
 
       await this.vectorStore.upsert(vectorRecord);
+
+      if (this.keywordStore) {
+        const keywordRecord: KeywordRecord = {
+          id: chunk.id,
+          documentId: chunk.documentId,
+          contentHash,
+          content: chunk.content,
+          metadata: chunk.metadata,
+        };
+        await this.keywordStore.index(keywordRecord);
+      }
+
       result.chunksEmbedded++;
     }
 

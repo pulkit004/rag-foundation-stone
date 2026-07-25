@@ -1,0 +1,20 @@
+#!/bin/bash
+set -euxo pipefail
+
+dnf install -y docker
+systemctl enable --now docker
+
+aws ecr get-login-password --region ${aws_region} | docker login --username AWS --password-stdin ${ecr_registry}
+
+docker pull ${ecr_repository_url}:latest
+
+# Fetch every /rag-poc/* SSM parameter (decrypted via this instance's IAM role) into an env file for docker run.
+ENV_FILE=/opt/rag-poc.env
+: > "$ENV_FILE"
+for name in $(aws ssm get-parameters-by-path --region ${aws_region} --path /rag-poc/ --recursive --query 'Parameters[].Name' --output text); do
+  key=$(basename "$name")
+  value=$(aws ssm get-parameter --region ${aws_region} --name "$name" --with-decryption --query 'Parameter.Value' --output text)
+  echo "$key=$value" >> "$ENV_FILE"
+done
+
+docker run -d --restart unless-stopped --name rag-server -p ${app_port}:${app_port} --env-file "$ENV_FILE" ${ecr_repository_url}:latest

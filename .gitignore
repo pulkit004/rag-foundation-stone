@@ -14,6 +14,20 @@ build/
 .env.local
 .env.*.local
 
+# Google OAuth
+credentials.json
+token.json
+
+# Terraform
+**/.terraform/
+**/.terraform.lock.hcl
+**/*.tfstate
+**/*.tfstate.*
+**/*.tfvars
+**/*.tfvars.json
+**/crash.log
+dist-server/
+
 # IDE
 .vscode/
 .idea/

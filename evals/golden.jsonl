@@ -1,0 +1,20 @@
+{"question": "What is the course code for Web Application Development?", "expectedSource": "WEB APPLICATION DEVELOPMENT.pdf", "expectRefusal": false}
+{"question": "Who invented the World Wide Web and in what year?", "expectedSource": "WEB APPLICATION DEVELOPMENT.pdf", "expectRefusal": false}
+{"question": "Where was the first web browser written?", "expectedSource": "WEB APPLICATION DEVELOPMENT.pdf", "expectRefusal": false}
+{"question": "What is PHP a recursive acronym for?", "expectedSource": "WEB APPLICATION DEVELOPMENT.pdf", "expectRefusal": false}
+{"question": "Who released the first version of PHP, and in what year?", "expectedSource": "WEB APPLICATION DEVELOPMENT.pdf", "expectRefusal": false}
+{"question": "What value is automatically assigned to a PHP variable that is created without a value?", "expectedSource": "WEB APPLICATION DEVELOPMENT.pdf", "expectRefusal": false}
+{"question": "What are the two important packages in the Servlet API?", "expectedSource": "WEB APPLICATION DEVELOPMENT.pdf", "expectRefusal": false}
+{"question": "What method does the Web container call before removing a servlet instance from service?", "expectedSource": "WEB APPLICATION DEVELOPMENT.pdf", "expectRefusal": false}
+{"question": "In what year did Sun Microsystems introduce Servlet technology?", "expectedSource": "WEB APPLICATION DEVELOPMENT.pdf", "expectRefusal": false}
+{"question": "What older technology was Servlet technology considered superior to?", "expectedSource": "WEB APPLICATION DEVELOPMENT.pdf", "expectRefusal": false}
+{"question": "What tags delimit a JSP scriptlet?", "expectedSource": "WEB APPLICATION DEVELOPMENT.pdf", "expectRefusal": false}
+{"question": "In Spring MVC, what does the DispatcherServlet consult to call the appropriate Controller?", "expectedSource": "WEB APPLICATION DEVELOPMENT.pdf", "expectRefusal": false}
+{"question": "In Spring MVC, what does the DispatcherServlet use to pick the view for a request?", "expectedSource": "WEB APPLICATION DEVELOPMENT.pdf", "expectRefusal": false}
+{"question": "What Java package is the HelloController class defined in?", "expectedSource": "WEB APPLICATION DEVELOPMENT.pdf", "expectRefusal": false}
+{"question": "What exception is thrown in the Spring example when a student's age is too low?", "expectedSource": "WEB APPLICATION DEVELOPMENT.pdf", "expectRefusal": false}
+{"question": "What is the default installation directory suggested by the WAMP installer?", "expectedSource": "WEB APPLICATION DEVELOPMENT.pdf", "expectRefusal": false}
+{"question": "What web framework mentioned in the document is also based on MVC architecture?", "expectedSource": "WEB APPLICATION DEVELOPMENT.pdf", "expectRefusal": false}
+{"question": "What is the capital of Australia?", "expectedSource": null, "expectRefusal": true}
+{"question": "What is the boiling point of water at sea level in Celsius?", "expectedSource": null, "expectRefusal": true}
+{"question": "What pricing model does the enterprise tier use?", "expectedSource": null, "expectRefusal": true}

@@ -52,16 +52,20 @@ export class MarkdownLoader implements DocumentLoader {
   }
 
   private async discoverFiles(dir: string): Promise<string[]> {
+    const rootResolved = await fs.realpath(this.directory);
+    return this.walk(dir, rootResolved);
+  }
+
+  private async walk(dir: string, rootResolved: string): Promise<string[]> {
     const files: string[] = [];
     const entries = await fs.readdir(dir, { withFileTypes: true });
 
-    const rootResolved = path.resolve(this.directory);
     for (const entry of entries) {
       const fullPath = path.join(dir, entry.name);
       const resolved = await fs.realpath(fullPath);
       if (!resolved.startsWith(rootResolved)) continue;
       if (entry.isDirectory() && this.recursive) {
-        const nested = await this.discoverFiles(fullPath);
+        const nested = await this.walk(fullPath, rootResolved);
         files.push(...nested);
       } else if (entry.isFile() && this.extensions.includes(path.extname(entry.name))) {
         files.push(fullPath);
